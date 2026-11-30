@@ -2,8 +2,7 @@
 
 **AI Music Recommender**
 
-- My project uses the previously created music recommendation generator and creates a scoring for a person based on user responses where certain metadata is extracted using an LLM. It allows users to get song recommendations for them based on a scoring category created by their preferences.
-- Why it matters: The LLM translates the request, and a transparent scoring system picks the songs, so every recommendation comes with reasons you can check.
+The LLM turns free text into structured preferences including; genre, mood, energy, tempo, danceability, valence, and acousticness. Plain code picks the 68 song catalog against those preferences. The LLM has no ability to pick new songs so it can't invent tracks. The LLM writes a short explanation using only the real data of the songs that were retrieved. Type what you want to hear for examples "something mellow for late night studying" and get ranked song recommendations with a clear reason for each pick.
 
 ## Architecture Overview
 
@@ -78,3 +77,11 @@ flowchart TD
     OUT -. reviewed by .-> H
     ERR -. reviewed by .-> H
 ```
+
+## Reflections
+- Keeping the LLM into a narrow role, only to translate user queries and for explaining results. Using a deterministic code to do the ranking made the system easy to predict and test to make sure that the LLM does not randomly request songs that do not match up with user preferences. The LLM also has several guardrails including irrelevant requests that cannot be translated to music requests sends error messages. Overall it went quite well for the project that I was trying to make.
+
+## Limitations
+- It was a small synthetic catalog that made it so songs sometimes defaulted to closest available matches instead of real matches. Using a hand tuned scoring formula was arbitrary and might not match another persons wants or needs. The LLM's interpretations can vary quite widely as it might give different scores for the same user query. It also has no memory which prevents users from creating an LLM that is curated towards their preferences.
+
+Thank you for reading and I had a lot of fun making this project and I hope it is useful to all of you in some capacity.
