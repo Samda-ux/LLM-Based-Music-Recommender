@@ -45,87 +45,43 @@
 Input: `a nice happy upbeat song`
 
 ```text
-> python src/main.py --llm
-Loading songs from data/songs.csv...
-Loaded songs: 68
+flowchart TD
+    %% ---------- Input ----------
+    U([User request<br/>e.g. 'something to focus on while studying']) --> MAIN[main.py --llm]
+    CSV[(data/songs.csv<br/>68 songs + metadata)] --> MAIN
 
-Describe what you want to listen to: a nice happy upbeat song
-[attempt 1: {'energy': 0.7, 'valence': 0.85, 'danceability': 0.7, 'mood': 'happy'} -> best 'Bebop Sprint' (98% match)]
+    %% ---------- Agent: extract, check, retry ----------
+    subgraph AGENT[Agent: recommend_with_retry]
+        EXT[LLM Extractor<br/>Claude turns text into preferences<br/>prompt lists only catalog genres/moods]
+        VAL{Validator<br/>valid JSON? on-topic?}
+        SCORE[Scorer / Retriever<br/>score_song + recommend_songs<br/>ranks every song]
+        EVAL{Evaluator<br/>match_quality >= 60%?}
+        EXT --> VAL
+        VAL -- "clamp numbers,<br/>drop unknown genres/moods" --> SCORE
+        SCORE --> EVAL
+        EVAL -- "no: feedback to LLM<br/>(max 2 attempts)" --> EXT
+    end
 
-Why these picks: All three songs are tagged as happy with fairly high energy (0.70 to 0.74) and bright valence (0.78 to 0.86), which matches your request for something upbeat. "Golden Hour Drive" by Neon Echo has the sunniest feel of the group at 0.86 valence, and "Sweet Summer Synth" by Indigo Parade is the most danceable at 0.79, with a steady 122 BPM. If you want something more lively and acoustic, "Bebop Sprint" by Quincy Hale Trio is a fast jazz pick at 176 BPM.
+    MAIN --> EXT
+    VAL -- "off-topic / unparseable /<br/>API error" --> ERR([Friendly error message,<br/>no crash])
 
-============================================================
-LLM: A NICE HAPPY UPBEAT SONG
-============================================================
-Profile: {'energy': 0.7, 'valence': 0.85, 'danceability': 0.7, 'mood': 'happy'}
+    %% ---------- RAG explanation ----------
+    EVAL -- yes --> RAG[RAG Explainer<br/>top songs' real rows sent to Claude<br/>'only use the provided data']
+    RAG --> OUT([Output: ranked songs + scores +<br/>reasons + grounded explanation])
 
-#1 Bebop Sprint (Quincy Hale Trio)
-Score: 5.87
-Reasons: - mood match: happy (+2.0) - energy 0.70 vs target 0.70 (+2.00) - danceability 0.64 vs target 0.70 (+0.94) - valence 0.78 vs target 0.85 (+0.93)
+    %% ---------- Human & testing checks ----------
+    subgraph CHECK[Testing and human review]
+        T1[Offline pytest<br/>mocked LLM: parsing, validation,<br/>retry loop, RAG prompt]
+        T2[Live pytest<br/>real Claude: off-topic, retry,<br/>grounding, consistency]
+        H[Human evaluation<br/>reviews outputs in the<br/>README results table]
+    end
 
----
-
-#2 Sweet Summer Synth (Indigo Parade)
-Score: 5.86
-Reasons: - mood match: happy (+2.0) - energy 0.72 vs target 0.70 (+1.96) - danceability 0.79 vs target 0.70 (+0.91) - valence 0.84 vs target 0.85 (+0.99)
-
----
-
-#3 Golden Hour Drive (Neon Echo)
-Score: 5.84
-Reasons: - mood match: happy (+2.0) - energy 0.74 vs target 0.70 (+1.92) - danceability 0.77 vs target 0.70 (+0.93) - valence 0.86 vs target 0.85 (+0.99)
-
----
-
-#4 Backroad Sunset (The Holloway Creek)
-Score: 5.81
-Reasons: - mood match: happy (+2.0) - energy 0.64 vs target 0.70 (+1.88) - danceability 0.66 vs target 0.70 (+0.96) - valence 0.82 vs target 0.85 (+0.97)
-
----
-
-#5 Juke Joint Shuffle (Sadie Greer)
-Score: 5.81
-Reasons: - mood match: happy (+2.0) - energy 0.66 vs target 0.70 (+1.92) - danceability 0.70 vs target 0.70 (+1.00) - valence 0.74 vs target 0.85 (+0.89)
-
----
-
-Showing #1-#5 of 10 (scroll up to see #1)
-Show the next 4 options? (y/n): y
-
-#6 Rooftop Lights (Indigo Parade)
-Score: 5.72
-Reasons: - mood match: happy (+2.0) - energy 0.76 vs target 0.70 (+1.88) - danceability 0.82 vs target 0.70 (+0.88) - valence 0.81 vs target 0.85 (+0.96)
-
----
-
-#7 Sunday Skank (Sol Rasta Collective)
-Score: 5.71
-Reasons: - mood match: happy (+2.0) - energy 0.62 vs target 0.70 (+1.84) - danceability 0.82 vs target 0.70 (+0.88) - valence 0.86 vs target 0.85 (+0.99)
-
----
-
-#8 Summer Garage (Fuzz Parade)
-Score: 5.69
-Reasons: - mood match: happy (+2.0) - energy 0.79 vs target 0.70 (+1.82) - danceability 0.62 vs target 0.70 (+0.92) - valence 0.80 vs target 0.85 (+0.95)
-
----
-
-#9 Sunrise City (Neon Echo)
-Score: 5.66
-Reasons: - mood match: happy (+2.0) - energy 0.82 vs target 0.70 (+1.76) - danceability 0.79 vs target 0.70 (+0.91) - valence 0.84 vs target 0.85 (+0.99)
-
----
-
-Showing #1-#9 of 10 (scroll up to see #1)
-Show the next 1 options? (y/n): y
-
-#10 Block Party (Kilo Verse)
-Score: 5.59
-Reasons: - mood match: happy (+2.0) - energy 0.80 vs target 0.70 (+1.80) - danceability 0.88 vs target 0.70 (+0.82) - valence 0.82 vs target 0.85 (+0.97)
-
----
-
-No more recommendations.
+    T1 -. tests .-> AGENT
+    T2 -. tests .-> AGENT
+    T2 -. tests .-> RAG
+    OUT -. reviewed by .-> H
+    ERR -. reviewed by .-> H
+w
 ```
 
 **Evaluation results** (68-song catalog):
