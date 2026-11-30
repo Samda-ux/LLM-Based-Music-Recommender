@@ -38,13 +38,9 @@
    python -m pytest
    ```
 
-## Sample Interactions
+## System Architecture
 
-### 1. LLM mode (`--llm`)
-
-Input: `a nice happy upbeat song`
-
-```text
+```mermaid
 flowchart TD
     %% ---------- Input ----------
     U([User request<br/>e.g. 'something to focus on while studying']) --> MAIN[main.py --llm]
@@ -81,21 +77,4 @@ flowchart TD
     T2 -. tests .-> RAG
     OUT -. reviewed by .-> H
     ERR -. reviewed by .-> H
-w
 ```
-
-**Evaluation results** (68-song catalog):
-
-| Test Input                           | Evaluation Criteria                   | Result                                                                             |
-| ------------------------------------ | ------------------------------------- | ---------------------------------------------------------------------------------- |
-| High-Energy Pop profile              | #1 is pop, happy, high energy         | Pass. Sunrise City, score 8.44                                                     |
-| Chill Lofi profile                   | #1 is lofi, chill, low energy         | Pass. Midnight Coding, score 8.43                                                  |
-| Deep Intense Rock profile            | #1 is rock, intense, high energy      | Pass. Highway Thunder, score 8.47                                                  |
-| Sad but Hyped (sad mood, energy 0.9) | Balances conflicting preferences      | Partial. Rain on the Delta (6.59) matches genre and mood but has low energy (0.38) |
-| Unknown Genre (k-pop, dreamy)        | No crash; falls back to closest songs | Pass. Golden Hour Drive, low score 3.40 shows a weak match                         |
-| Out-of-Range Energy (1.5)            | No crash; still ranks sensibly        | Pass. Ashes in the Wire (metal, angry), score 7.38                                 |
-| Empty profile                        | No crash                              | Partial. Runs, but every song scores 0.00, so the order is meaningless             |
-| Empty text in `--llm` mode           | Exits gracefully                      | Pass                                                                               |
-| `--llm` with no API key              | Error message, no crash               | Pass. Prints "Sorry, the AI service failed: ..."                                   |
-| Same request 5 times (test)          | Identical top 5 each time             | Pass                                                                               |
-| Weak first LLM guess (test)          | Retries with feedback                 | Pass. 2nd attempt revised mood to chill                                            |
